@@ -34,9 +34,9 @@ class Treatment extends Model
     $this->active = $active;
 
 
-    $this->table = "treatment";
+    $this->table = "treatments";
     $this->primaryKey = "id";
-    $this->fillable = ["sheepsId", "startDate", "endDate", "medications", "doseFrequency", "veterinarian" , "observations", "active"];
+    $this->fillable = ["sheepsId", "type", "startDate", "endDate", "medications", "doseFrequency", "veterinarian" , "observations", "active"];
     }
 
   public function getId(): ?int
@@ -95,7 +95,7 @@ class Treatment extends Model
         return $this->medications;
     }
 
-    public function setMedications(): void
+    public function setMedications($medications): void
     {
         $this->medications = $medications;
     }
@@ -105,7 +105,7 @@ class Treatment extends Model
         return $this->doseFrequency;
     }
 
-    public function setDoseFrequency(): void
+    public function setDoseFrequency($doseFrequency): void
     {
         $this->doseFrequency = $doseFrequency;
     }
@@ -115,7 +115,7 @@ class Treatment extends Model
         return $this->veterinarian;
     }
 
-    public function setVeterinarian(): void
+    public function setVeterinarian($veterinarian): void
     {
         $this->veterinarian = $veterinarian;
     }

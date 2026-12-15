@@ -45,6 +45,42 @@ protected $userAuthId = null;
 
     }
     
+    /** Autentica qualquer tipo de conta permitido (usuário comum ou administrador). */
+    public function authTokenAny(): bool
+    {
+        $headers = function_exists("getallheaders") ? getallheaders() : [];
+        $token = $headers["token"]
+            ?? $headers["Authorization"]
+            ?? $headers["authorization"]
+            ?? ($_SERVER["HTTP_AUTHORIZATION"] ?? null);
+
+        if (!$token) {
+            return false;
+        }
+
+        if (str_starts_with($token, "Bearer ")) {
+            $token = substr($token, 7);
+        }
+
+        $decoded = (new JWTToken())->decode(trim($token));
+        if (!$decoded || empty($decoded->data->id) || empty($decoded->data->email)) {
+            return false;
+        }
+
+        $typeId = (int) ($decoded->data->type_id ?? 0);
+        if (!in_array($typeId, [1, 2], true)) {
+            return false;
+        }
+
+        $user = new User();
+        if (!$user->permissionVerify((string) $decoded->data->email, $typeId, (int) $decoded->data->id)) {
+            return false;
+        }
+
+        $this->userAuthId = (int) $decoded->data->id;
+        return true;
+    }
+
     public function hello()
     {
         echo "Olá, mundo! Estamos com a API funcionando, graças a Deus!";

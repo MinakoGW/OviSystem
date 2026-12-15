@@ -23,6 +23,7 @@ class Disease extends Model
 
     $this->id = $id;
     $this->sheepsId = $sheepsId;
+    $this->name = $name;
     $this->startDate = $startDate;
     $this->endDate = $endDate;
     $this->situation = $situation;
@@ -32,9 +33,9 @@ class Disease extends Model
     $this->active = $active;
 
 
-    $this->table = "disease";
+    $this->table = "diseases";
     $this->primaryKey = "id";
-    $this->fillable = ["sheepsId", "startDate", "endDate", "situation", "veterinarian" ,"treatment", "observation",  "active"];
+    $this->fillable = ["sheepsId", "name", "startDate", "endDate", "situation", "veterinarian" ,"treatment", "observation",  "active"];
     }
 
 
@@ -58,6 +59,18 @@ class Disease extends Model
         $this->sheepsId = $sheepsId;
     }
 
+
+
+
+    public function getName(): ?string
+    {
+        return $this->name;
+    }
+
+    public function setName($name): void
+    {
+        $this->name = $name;
+    }
 
      public function getStartDate(): ?string
     {

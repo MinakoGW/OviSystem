@@ -145,13 +145,17 @@ class User extends Model
         $stmt->bindParam(":email", $email);
         $stmt->bindParam(":typeId", $typeId);
         $stmt->execute();
-        if($stmt->rowCount() == 0){
+        $user = $stmt->fetch();
+        if(!$user){
             $this->errorMessage = "Email não cadastrado";
             return false;
         }
-        $user = $stmt->fetch();
         if(!password_verify($password, $user->password)){
             $this->errorMessage = "Senha incorreta";
+            return false;
+        }
+        if($user->active !== null && (int) $user->active === 0){
+            $this->errorMessage = "Conta desativada. Procure o administrador.";
             return false;
         }
         $this->id = $user->id;
@@ -164,22 +168,26 @@ class User extends Model
         $this->token = $jwt->encode([
             "id" => $user->id,
             "name" => $user->name,
-            "email" => $user->email
+            "email" => $user->email,
+            "type_id" => (int) $user->type_id
         ]);
         return true;
     }
 
-    public function permissionVerify (string $email, $typeId): bool
+    public function permissionVerify (string $email, $typeId, ?int $id = null): bool
     {
-        $query = "SELECT * FROM {$this->table} WHERE email = :email AND type_id = :typeId";
+        $query = "SELECT id FROM {$this->table} WHERE email = :email AND type_id = :typeId AND COALESCE(active, 1) = 1";
+        if ($id !== null) {
+            $query .= " AND id = :id";
+        }
         $stmt = Connect::getInstance()->prepare($query);
         $stmt->bindParam(":email", $email);
         $stmt->bindParam(":typeId", $typeId);
-        $stmt->execute();
-        if($stmt->rowCount() == 0) {
-            return false;
+        if ($id !== null) {
+            $stmt->bindValue(":id", $id, PDO::PARAM_INT);
         }
-        return true;
+        $stmt->execute();
+        return (bool) $stmt->fetch();
     }
 
     public function updateProfile(
@@ -188,12 +196,19 @@ class User extends Model
         string $email,
         ?string $currentPassword = null,
         ?string $newPassword = null,
-        ?string $farm = null
+        ?string $farm = null,
+        int $typeId = 2
     ): bool {
         try {
-            $query = "SELECT password, photo FROM {$this->table} WHERE id = :id AND type_id = 2 AND active = 1 LIMIT 1";
+            if (!in_array($typeId, [1, 2], true)) {
+                $this->errorMessage = "Tipo de conta inválido.";
+                return false;
+            }
+
+            $query = "SELECT password, photo, farm FROM {$this->table} WHERE id = :id AND type_id = :type_id AND COALESCE(active, 1) = 1 LIMIT 1";
             $stmt = Connect::getInstance()->prepare($query);
             $stmt->bindValue(":id", $id, PDO::PARAM_INT);
+            $stmt->bindValue(":type_id", $typeId, PDO::PARAM_INT);
             $stmt->execute();
             $currentUser = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -230,7 +245,8 @@ class User extends Model
                 ":id" => $id,
             ];
             $setParts = ["name = :name", "email = :email"];
-            if ($farm !== null) {
+            // Administradores não possuem fazenda no perfil; somente contas comuns atualizam esse campo.
+            if ($typeId === 2 && $farm !== null) {
                 $setParts[] = "farm = :farm";
                 $params[":farm"] = $farm;
             }
@@ -239,21 +255,22 @@ class User extends Model
                 $params[":password"] = password_hash($newPassword, PASSWORD_DEFAULT);
             }
 
-            $query = "UPDATE {$this->table} SET " . implode(", ", $setParts) . " WHERE id = :id AND type_id = 2 AND active = 1";
+            $query = "UPDATE {$this->table} SET " . implode(", ", $setParts) . " WHERE id = :id AND type_id = :type_id AND COALESCE(active, 1) = 1";
+            $params[":type_id"] = $typeId;
             $stmt = Connect::getInstance()->prepare($query);
             $stmt->execute($params);
 
             $this->id = $id;
-            $this->typeId = 2;
+            $this->typeId = $typeId;
             $this->name = $name;
             $this->email = $email;
-            $this->farm = $farm;
+            $this->farm = $typeId === 2 ? ($farm ?? $currentUser["farm"]) : $currentUser["farm"];
             $this->photo = $currentUser["photo"];
             $this->token = (new JWTToken())->encode([
                 "id" => $id,
                 "name" => $name,
                 "email" => $email,
-                "type_id" => 2,
+                "type_id" => $typeId,
             ]);
 
             return true;
@@ -265,13 +282,66 @@ class User extends Model
         }
     }
 
-    public function updatePhoto(int $id, string $photo): bool
+    /** Painel admin: usuários comuns, com contagem de lotes e ovelhas ativos (sem a senha). */
+    public function listForAdmin(): array
     {
         try {
-            $query = "UPDATE {$this->table} SET photo = :photo WHERE id = :id AND type_id = 2 AND active = 1";
+            $query = "SELECT u.*,
+                        (SELECT COUNT(*) FROM flocks f
+                          WHERE f.users_id = u.id AND f.active = 1) AS flocks_count,
+                        (SELECT COUNT(*) FROM sheeps s
+                           INNER JOIN flocks f2 ON f2.id = s.flocks_id
+                          WHERE f2.users_id = u.id AND f2.active = 1 AND s.active = 1) AS sheeps_count
+                      FROM {$this->table} u
+                      WHERE u.type_id = 2
+                      ORDER BY u.id DESC";
+            $rows = Connect::getInstance()->query($query)->fetchAll(PDO::FETCH_ASSOC);
+
+            foreach ($rows as &$row) {
+                unset($row["password"]);
+            }
+            return $rows;
+        } catch (\PDOException $exception) {
+            $this->errorMessage = "Não foi possível listar os usuários.";
+            return [];
+        }
+    }
+
+    /** Ativa (1) ou desativa (0) um usuário comum. Administradores não são afetados. */
+    public function setActiveStatus(int $id, int $active): bool
+    {
+        try {
+            $stmt = Connect::getInstance()->prepare("SELECT id FROM {$this->table} WHERE id = :id AND type_id = 2 LIMIT 1");
+            $stmt->bindValue(":id", $id, PDO::PARAM_INT);
+            $stmt->execute();
+            if (!$stmt->fetch(PDO::FETCH_ASSOC)) {
+                $this->errorMessage = "Usuário não encontrado.";
+                return false;
+            }
+
+            $stmt = Connect::getInstance()->prepare("UPDATE {$this->table} SET active = :active WHERE id = :id AND type_id = 2");
+            $stmt->bindValue(":active", $active, PDO::PARAM_INT);
+            $stmt->bindValue(":id", $id, PDO::PARAM_INT);
+            $stmt->execute();
+            return true; // sem alteração (já estava nesse estado) também é sucesso
+        } catch (\PDOException $exception) {
+            $this->errorMessage = "Não foi possível alterar o status do usuário.";
+            return false;
+        }
+    }
+
+    public function updatePhoto(int $id, string $photo, int $typeId = 2): bool
+    {
+        try {
+            if (!in_array($typeId, [1, 2], true)) {
+                $this->errorMessage = "Tipo de conta inválido.";
+                return false;
+            }
+            $query = "UPDATE {$this->table} SET photo = :photo WHERE id = :id AND type_id = :type_id AND COALESCE(active, 1) = 1";
             $stmt = Connect::getInstance()->prepare($query);
             $stmt->bindValue(":photo", $photo);
             $stmt->bindValue(":id", $id, PDO::PARAM_INT);
+            $stmt->bindValue(":type_id", $typeId, PDO::PARAM_INT);
             $stmt->execute();
 
             if ($stmt->rowCount() !== 1) {

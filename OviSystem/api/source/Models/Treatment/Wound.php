@@ -17,7 +17,7 @@ class Wound extends Model
     private ?string $observation;
     private ?int $active;
 
-    public function __construct(?int $id = null, ?int $sheepsId = null, ?string $description = null, ?string $date = null, ?string $location = null, ?string $situation, ?string $severity = null,?string $treatment = null, ?string $observation = null, ?int $active = 1)
+    public function __construct(?int $id = null, ?int $sheepsId = null, ?string $description = null, ?string $date = null, ?string $location = null, ?string $situation = null, ?string $severity = null,?string $treatment = null, ?string $observation = null, ?int $active = 1)
     {
         $this->id = $id;
         $this->sheepsId = $sheepsId;

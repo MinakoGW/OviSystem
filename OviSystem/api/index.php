@@ -31,11 +31,13 @@ $route->group("/users");
 $route->post("/register","Users:register"); // Registrar usuário comum
 $route->post("/login","Users:auth"); // login de usuário comum
 $route->put("/update","Users:update"); // update de usuário comum
-$route->post("/register-admin","Users:registerAdmin"); // Registrar usuário admin NÃO IMPLEMENTADO
+$route->post("/register-admin","Users:registerAdmin"); // Criar admin (exige token de admin)
 $route->post("/login-admin","Users:authAdmin"); // login de usuário admin
 $route->put("/update-admin","Users:updateAdmin");
 $route->post("/photo","Users:uploadPhoto");
 $route->get("/me","Users:me"); // dados do usuário autenticado
+$route->get("/","Users:listAll"); // (admin) lista usuários
+$route->put("/{userId}/status","Users:setStatus"); // (admin) ativa/desativa usuário
 $route->group(null);
 
 $route->group("/faqs");
@@ -75,22 +77,38 @@ $route->get("/flock/{flockId}", "Sheeps:listByFlock");
 $route->group(null);
 
 $route->group("/Vaccines");
-$route->post("/", "Vaccines:insert");
+$route->post("/", "Treatments\Vaccines:insert");
+$route->get("/sheep/{sheepId}", "Treatments\Vaccines:listBySheep");
+$route->put("/{vaccineId}", "Treatments\Vaccines:update");
+$route->delete("/{vaccineId}", "Treatments\Vaccines:delete");
 $route->group(null);
 
 $route->group("/Dewormings");
-$route->post("/", "Dewormings:insert");
+$route->post("/", "Treatments\Dewormings:insert");
+$route->get("/sheep/{sheepId}", "Treatments\Dewormings:listBySheep");
+$route->put("/{dewormingId}", "Treatments\Dewormings:update");
+$route->delete("/{dewormingId}", "Treatments\Dewormings:delete");
 $route->group(null);
 
 $route->group("/Diseases");
-$route->post("/", "Diseases:insert");
-$route->get("/", "Diseases:listAll");
-$route->put("/{diseaseId}", "Diseases:update");
+$route->post("/", "Treatments\Diseases:insert");
+$route->get("/sheep/{sheepId}", "Treatments\Diseases:listBySheep");
+$route->put("/{diseaseId}", "Treatments\Diseases:update");
+$route->delete("/{diseaseId}", "Treatments\Diseases:delete");
+$route->group(null);
+
+$route->group("/Wounds");
+$route->post("/", "Treatments\Wounds:insert");
+$route->get("/sheep/{sheepId}", "Treatments\Wounds:listBySheep");
+$route->put("/{woundId}", "Treatments\Wounds:update");
+$route->delete("/{woundId}", "Treatments\Wounds:delete");
 $route->group(null);
 
 $route->group("/Treatments");
-$route->post("/", "Treatments:insert");
-$route->get("/", "Treatments:listAll");
+$route->post("/", "Treatments\Treatments:insert");
+$route->get("/sheep/{sheepId}", "Treatments\Treatments:listBySheep");
+$route->put("/{treatmentId}", "Treatments\Treatments:update");
+$route->delete("/{treatmentId}", "Treatments\Treatments:delete");
 $route->group(null);
 
 $route->dispatch();
