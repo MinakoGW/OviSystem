@@ -205,8 +205,27 @@ class Sheeps extends Api
         return;
     }
 
-    $sheep = new Sheep();
+    // Cada ovelha vem com a foto do card já resolvida (cover_image_id / cover_image_url)
+    $rows = (new Sheep())->selectByFlockWithCover($flockId);
     $this->call(200, "success", "Ovelhas do lote", "success")
-        ->back($sheep->selectAll(["flocks_id = {$flockId}", "active = 1"]));
+        ->back(array_map(fn(array $row) => $this->presentWithCover($row), $rows));
 }
+
+    /**
+     * Troca as colunas internas de capa pelo que o front precisa:
+     * cover_image_id (foto resolvida ou null) e cover_image_url (URL pública ou null).
+     */
+    private function presentWithCover(array $row): array
+    {
+        $coverId = $row["cover_id"] ?? null;
+        $path = $row["cover_image_path"] ?? null;
+
+        unset($row["cover_id"], $row["cover_image_path"], $row["cover_color_only"]);
+
+        $hasCover = $coverId !== null && $path !== null && $path !== "";
+        $row["cover_image_id"] = $hasCover ? (int) $coverId : null;
+        $row["cover_image_url"] = $hasCover ? url(ltrim((string) $path, "/")) : null;
+
+        return $row;
+    }
 }

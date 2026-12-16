@@ -87,13 +87,13 @@ class SheepImages extends Api
                     throw new \RuntimeException($image->getErrorMessage() ?? "Falha ao salvar a imagem.");
                 }
 
-                $created[] = $this->present([
+                $created[] = [
                     "id" => $image->getId(),
                     "sheeps_id" => $image->getSheepsId(),
                     "image_path" => $image->getImagePath(),
                     "alt_text" => $image->getAltText(),
                     "position" => $image->getPosition(),
-                ]);
+                ];
             }
 
             $pdo->commit();
@@ -106,6 +106,10 @@ class SheepImages extends Api
             $this->call(500, "internal_server_error", "Não foi possível salvar as imagens.", "error")->back();
             return;
         }
+
+        // A primeira foto de uma ovelha sem fotos passa a ser a foto do card automaticamente
+        $coverId = (new Sheep())->selectCoverImageId($sheepId);
+        $created = array_map(fn(array $row) => $this->present($row, $coverId), $created);
 
         $this->call(201, "success", "Imagens enviadas com sucesso.", "success")->back($created);
     }
@@ -131,9 +135,10 @@ class SheepImages extends Api
         }
 
         $rows = (new SheepImage())->selectBySheep($sheepId);
+        $coverId = (new Sheep())->selectCoverImageId($sheepId); // foto que aparece no card
 
         $this->call(200, "success", "Imagens da ovelha", "success")
-            ->back(array_map(fn(array $row) => $this->present($row), $rows));
+            ->back(array_map(fn(array $row) => $this->present($row, $coverId), $rows));
     }
 
     /**
@@ -171,6 +176,9 @@ class SheepImages extends Api
             return;
         }
 
+        // Se era a foto do card, a escolha volta ao padrão (primeira foto restante)
+        (new Sheep())->releaseCoverAfterImageRemoved($sheepId, $imageId);
+
         // Registro já removido; agora apaga o arquivo (basename evita path traversal)
         if ($path !== null && $path !== "") {
             $file = $this->uploadDirectory() . DIRECTORY_SEPARATOR . basename($path);
@@ -180,6 +188,83 @@ class SheepImages extends Api
         }
 
         $this->call(200, "success", "Imagem removida com sucesso.", "success")->back();
+    }
+
+    /**
+     * PUT /Sheeps/{sheepId}/cover   (JSON)
+     *   { "mode": "image", "image_id": 12 }  -> o card mostra essa foto
+     *   { "mode": "color" }                  -> o card mostra só a cor do brinco
+     *   { "mode": "auto" }                   -> padrão: primeira foto (ou só a cor, se não houver foto)
+     */
+    public function setCover(array $data): void
+    {
+        $json = json_decode(file_get_contents("php://input"), true);
+        $data = array_merge($data, is_array($json) ? $json : []);
+
+        if (!$this->authToken(2)) {
+            $this->unauthorized();
+            return;
+        }
+
+        $sheepId = $this->validId($data["sheepId"] ?? null);
+        if ($sheepId === null) {
+            $this->call(400, "bad_request", "ID da ovelha inválido.", "error")->back();
+            return;
+        }
+
+        if (!$this->authorizeSheep($sheepId)) {
+            return;
+        }
+
+        $mode = $data["mode"] ?? null;
+        if (!in_array($mode, ["image", "color", "auto"], true)) {
+            $this->call(400, "bad_request", "O campo mode deve ser image, color ou auto.", "error")->back();
+            return;
+        }
+
+        $imageId = null;
+        $colorOnly = false;
+
+        if ($mode === "image") {
+            $imageId = $this->validId($data["image_id"] ?? null);
+            if ($imageId === null) {
+                $this->call(400, "bad_request", "O campo image_id é obrigatório e deve ser um número inteiro.", "error")->back();
+                return;
+            }
+
+            // A foto precisa ser da própria ovelha
+            if (!(new SheepImage())->selectByIdAndSheep($imageId, $sheepId)) {
+                $this->call(404, "not_found", "Imagem não encontrada para esta ovelha.", "error")->back();
+                return;
+            }
+        } elseif ($mode === "color") {
+            // Sem fotos não há o que esconder: fica no padrão, para a primeira foto enviada virar a capa
+            $colorOnly = !empty((new SheepImage())->selectBySheep($sheepId));
+        }
+
+        $sheep = new Sheep();
+        if (!$sheep->setCover($sheepId, $imageId, $colorOnly)) {
+            error_log("Falha ao salvar a capa da ovelha {$sheepId}: " . $sheep->getErrorMessage());
+            $this->call(500, "internal_server_error", "Não foi possível salvar a foto do card.", "error")->back();
+            return;
+        }
+
+        $coverId = $sheep->selectCoverImageId($sheepId);
+        $coverUrl = null;
+        if ($coverId !== null) {
+            foreach ((new SheepImage())->selectBySheep($sheepId) as $row) {
+                if ((int) $row["id"] === $coverId) {
+                    $coverUrl = url(ltrim((string) $row["image_path"], "/"));
+                    break;
+                }
+            }
+        }
+
+        $this->call(200, "success", "Foto do card atualizada.", "success")->back([
+            "sheeps_id" => $sheepId,
+            "cover_image_id" => $coverId,
+            "cover_image_url" => $coverUrl,
+        ]);
     }
 
     // ------------------------------------------------------------------
@@ -285,7 +370,8 @@ class SheepImages extends Api
         }
     }
 
-    private function present(array $row): array
+    /** $coverId = foto que aparece hoje no card da ovelha (null = só a cor do brinco). */
+    private function present(array $row, ?int $coverId = null): array
     {
         return [
             "id" => (int) $row["id"],
@@ -294,6 +380,7 @@ class SheepImages extends Api
             "url" => url(ltrim((string) $row["image_path"], "/")),
             "alt_text" => $row["alt_text"],
             "position" => (int) $row["position"],
+            "is_cover" => $coverId !== null && (int) $row["id"] === $coverId,
         ];
     }
 }

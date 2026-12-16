@@ -1,30 +1,32 @@
 <?php
 
+namespace Source\Models\Faq;
 
-namespace source\Models\Faq;
-
+use PDOException;
 use Source\Core\Model;
 use Source\Core\Connect;
 
 class Faq extends Model
 {
     private ?int $id;
-    private ?int $faqsCategoryId;
+    private ?int $faqsCategoriesId;
     private ?string $question;
     private ?string $answer;
     private ?int $active;
 
-    public function __construct(?int $id = null, ?int $faqsCategoryId = null, ?string $question = null, ?string $answer = null, ?int $active = null)
+    public function __construct(?int $id = null, ?int $faqsCategoriesId = null, ?string $question = null, ?string $answer = null, ?int $active = null)
     {
         $this->id = $id;
-        $this->faqsCategoryId = $faqsCategoryId;
+        $this->faqsCategoriesId = $faqsCategoriesId;
         $this->question = $question;
         $this->answer = $answer;
         $this->active = $active;
 
         $this->table = 'faqs';
         $this->primaryKey = 'id';
-        $this->fillable = ['faqsCategoryId', 'question', 'answer', 'active'];
+        // O nome (camelCase) precisa virar o nome da coluna (snake_case) do banco:
+        // faqsCategoriesId -> faqs_categories_id
+        $this->fillable = ['faqsCategoriesId', 'question', 'answer', 'active'];
     }
 
     public function getId(): ?int
@@ -37,14 +39,14 @@ class Faq extends Model
         $this->id = $id;
     }
 
-    public function getFaqsCategoryId(): ?int
+    public function getFaqsCategoriesId(): ?int
     {
-        return $this->faqsCategoryId;
+        return $this->faqsCategoriesId;
     }
 
-    public function setFaqsCategoryId(int $faqsCategoryId): void
+    public function setFaqsCategoriesId(int $faqsCategoriesId): void
     {
-        $this->faqsCategoryId = $faqsCategoryId;
+        $this->faqsCategoriesId = $faqsCategoriesId;
     }
 
     public function getQuestion(): ?string
@@ -77,14 +79,31 @@ class Faq extends Model
         $this->active = $active;
     }
 
-   // public function listById (int $id): object | false
-   // {
-   //     $query = "SELECT * FROM faqs WHERE id = :id";
-   //     $stmt = Connect::getInstance()->prepare($query);
-   //     $stmt->bindParam(":id", $id);
-   //     $stmt->execute();
-   //     return $stmt->fetch();
-   // }
+    /**
+     * Lista FAQs já com o nome da categoria.
+     * $onlyActive = true  -> só FAQs ativas de categorias ativas (página inicial, pública)
+     * $onlyActive = false -> tudo, inclusive inativas (painel do administrador)
+     */
+    public function listWithCategory(bool $onlyActive = false): array
+    {
+        $query = "SELECT f.id, f.faqs_categories_id, c.name AS category_name,
+                         f.question, f.answer, f.active
+                  FROM faqs f
+                  INNER JOIN faqs_categories c ON c.id = f.faqs_categories_id";
 
+        if ($onlyActive) {
+            $query .= " WHERE f.active = 1 AND c.active = 1";
+        }
 
+        $query .= " ORDER BY c.id ASC, f.id ASC";
+
+        try {
+            $stmt = Connect::getInstance()->prepare($query);
+            $stmt->execute();
+            return $stmt->fetchAll();
+        } catch (PDOException $e) {
+            $this->errorMessage = $e->getMessage();
+            return [];
+        }
+    }
 }

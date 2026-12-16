@@ -41,12 +41,13 @@ $route->put("/{userId}/status","Users:setStatus"); // (admin) ativa/desativa usu
 $route->group(null);
 
 $route->group("/faqs");
-$route->get("/list", "faqs\Faqs:listAll");
-$route->get("/list/{faqId}", "faqs\Faqs:listById");
-$route->get("/category/{categoryId}","faqs\Faqs:listByCategory");
-$route->post("/", "faqs\Faqs:insert");
-$route->put("/{faqId}", "faqs\Faqs:update");
-$route->delete("/delete/{faqId}", "faqs\Faqs:delete");
+$route->get("/list", "Faqs\Faqs:listAll"); // (admin) todas as FAQs, inclusive inativas
+$route->get("/active", "Faqs\Faqs:listActive"); // (público) FAQs ativas da página inicial
+$route->get("/list/{faqId}", "Faqs\Faqs:listById");
+$route->get("/category/{categoryId}","Faqs\Faqs:listByCategory");
+$route->post("/", "Faqs\Faqs:insert"); // (admin)
+$route->put("/{faqId}", "Faqs\Faqs:update"); // (admin)
+$route->delete("/delete/{faqId}", "Faqs\Faqs:delete"); // (admin)
 $route->group(null);
 
 $route->group("/faqs-categories");
@@ -73,6 +74,7 @@ $route->put("/{sheepId}", "Sheeps:update");
 $route->post("/{sheepId}/images", "SheepImages:insert");
 $route->get("/{sheepId}/images", "SheepImages:listBySheep");
 $route->delete("/{sheepId}/images/{imageId}", "SheepImages:delete");
+$route->put("/{sheepId}/cover", "SheepImages:setCover"); // foto (ou só a cor do brinco) que aparece no card
 $route->get("/flock/{flockId}", "Sheeps:listByFlock");
 $route->group(null);
 

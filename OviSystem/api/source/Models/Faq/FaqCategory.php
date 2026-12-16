@@ -20,7 +20,7 @@ class FaqCategory extends Model
 
         $this->table = 'faqs_categories';
         $this->primaryKey = 'id';
-        $this->fillable = ['faqsCategoryId', 'name'];
+        $this->fillable = ['name', 'active'];
     }
 
     public function getId(): ?int

@@ -1,6 +1,8 @@
 <?php
 
 namespace Source\Models;
+use PDO;
+use PDOException;
 use Source\Core\Model;
 use Source\Core\Connect;
 
@@ -161,5 +163,122 @@ class Sheep extends Model
         }
 
         return $payload;
+    }
+
+    /**
+     * Expressão SQL que resolve qual foto aparece no card da ovelha `s`:
+     *  - cover_color_only = 1               -> nenhuma (só a cor do brinco)
+     *  - cover_image_id válido e da ovelha  -> a foto escolhida
+     *  - caso contrário                     -> a primeira foto (NULL se não houver nenhuma)
+     */
+    private const COVER_ID_EXPR = "CASE WHEN s.cover_color_only = 1 THEN NULL ELSE COALESCE(
+            (SELECT c.id FROM sheep_images c WHERE c.id = s.cover_image_id AND c.sheeps_id = s.id),
+            (SELECT f.id FROM sheep_images f WHERE f.sheeps_id = s.id ORDER BY f.position ASC, f.id ASC LIMIT 1)
+        ) END";
+
+    /**
+     * Ovelhas ativas de um lote com a foto do card já resolvida.
+     * Devolve todas as colunas de sheeps + cover_id e cover_image_path (NULL = sem foto).
+     */
+    public function selectByFlockWithCover(int $flockId): array
+    {
+        try {
+            $sql = "SELECT t.*, i.image_path AS cover_image_path
+                    FROM (
+                        SELECT s.*, " . self::COVER_ID_EXPR . " AS cover_id
+                        FROM {$this->table} s
+                        WHERE s.flocks_id = :flocks_id AND s.active = 1
+                    ) t
+                    LEFT JOIN sheep_images i ON i.id = t.cover_id
+                    ORDER BY t.id ASC";
+
+            $stmt = Connect::getInstance()->prepare($sql);
+            $stmt->bindValue(':flocks_id', $flockId, PDO::PARAM_INT);
+            $stmt->execute();
+
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (PDOException $exception) {
+            $this->errorMessage = $exception->getMessage();
+            return [];
+        }
+    }
+
+    /** Id da foto que aparece hoje no card da ovelha (null = só a cor do brinco). */
+    public function selectCoverImageId(int $sheepId): ?int
+    {
+        try {
+            $sql = "SELECT " . self::COVER_ID_EXPR . " AS cover_id
+                    FROM {$this->table} s
+                    WHERE s.id = :id
+                    LIMIT 1";
+
+            $stmt = Connect::getInstance()->prepare($sql);
+            $stmt->bindValue(':id', $sheepId, PDO::PARAM_INT);
+            $stmt->execute();
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            return ($row && $row['cover_id'] !== null) ? (int) $row['cover_id'] : null;
+        } catch (PDOException $exception) {
+            $this->errorMessage = $exception->getMessage();
+            return null;
+        }
+    }
+
+    /**
+     * Grava a escolha do card: uma foto específica, só a cor do brinco, ou o padrão
+     * ($imageId = null e $colorOnly = false -> primeira foto). Não usa updateById()
+     * porque salvar o mesmo valor duas vezes é um sucesso, não um erro.
+     */
+    public function setCover(int $sheepId, ?int $imageId, bool $colorOnly): bool
+    {
+        try {
+            $sql = "UPDATE {$this->table}
+                    SET cover_image_id = :image_id, cover_color_only = :color_only
+                    WHERE id = :id";
+
+            $stmt = Connect::getInstance()->prepare($sql);
+            if ($imageId === null) {
+                $stmt->bindValue(':image_id', null, PDO::PARAM_NULL);
+            } else {
+                $stmt->bindValue(':image_id', $imageId, PDO::PARAM_INT);
+            }
+            $stmt->bindValue(':color_only', $colorOnly ? 1 : 0, PDO::PARAM_INT);
+            $stmt->bindValue(':id', $sheepId, PDO::PARAM_INT);
+            $stmt->execute();
+
+            return true;
+        } catch (PDOException $exception) {
+            $this->errorMessage = $exception->getMessage();
+            return false;
+        }
+    }
+
+    /**
+     * Chamado depois que uma foto é removida:
+     *  - se era a foto escolhida para o card, a escolha é apagada (volta ao padrão);
+     *  - se a ovelha ficou sem nenhuma foto, "só a cor" também é zerado, para que a
+     *    próxima foto enviada volte a ser a foto do card automaticamente.
+     */
+    public function releaseCoverAfterImageRemoved(int $sheepId, int $imageId): void
+    {
+        try {
+            $pdo = Connect::getInstance();
+
+            $stmt = $pdo->prepare("UPDATE {$this->table} SET cover_image_id = NULL
+                                   WHERE id = :id AND cover_image_id = :image_id");
+            $stmt->bindValue(':id', $sheepId, PDO::PARAM_INT);
+            $stmt->bindValue(':image_id', $imageId, PDO::PARAM_INT);
+            $stmt->execute();
+
+            $stmt = $pdo->prepare("UPDATE {$this->table} SET cover_color_only = 0
+                                   WHERE id = :id
+                                     AND NOT EXISTS (SELECT 1 FROM sheep_images WHERE sheeps_id = :sheeps_id)");
+            $stmt->bindValue(':id', $sheepId, PDO::PARAM_INT);
+            $stmt->bindValue(':sheeps_id', $sheepId, PDO::PARAM_INT);
+            $stmt->execute();
+        } catch (PDOException $exception) {
+            $this->errorMessage = $exception->getMessage();
+            error_log("Falha ao atualizar a capa da ovelha {$sheepId}: " . $exception->getMessage());
+        }
     }
 }
