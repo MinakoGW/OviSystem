@@ -269,6 +269,10 @@ ENGINE = InnoDB
 AUTO_INCREMENT = 3
 DEFAULT CHARACTER SET = utf8mb3;
 
+INSERT IGNORE INTO `db_ovisystem`.`users_type` (`id`, `name`, `active`) VALUES
+  (1, 'Administrador', 1),
+  (2, 'Ovinocultor', 1);
+
 
 SET SQL_MODE=@OLD_SQL_MODE;
 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
