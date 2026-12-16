@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FAQs — Painel do Administrador — OviSystem</title>
+  <link rel="stylesheet" href="assets/_common/styles/reset.css" />
+  <link rel="stylesheet" href="assets/_common/styles/base.css" />
+  <link rel="stylesheet" href="assets/_common/styles/dashboard.css" />
+  <link rel="stylesheet" href="assets/_common/styles/faqs-admin.css" />
+  <link rel="stylesheet" href="assets/_common/styles/toast.css" />
+</head>
+<body class="app-body">
+  <header class="topbar topbar--app">
+    <a href="../index.html" class="brand">
+      <span class="brand__mark">🐑</span>
+      <span class="brand__name">OviSystem</span>
+      <span class="brand__tag">Admin</span>
+    </a>
+    <nav class="topbar__nav">
+      <a href="admin-dashboard.html" class="navlink">Usuários</a>
+      <a href="admin-faqs.html" class="navlink navlink--active">FAQs</a>
+      <a href="login.html" class="btn btn--ghost">Sair</a>
+    </nav>
+  </header>
+
+  <main class="app">
+    <section class="page-header">
+      <div>
+        <h1>Perguntas frequentes</h1>
+        <p class="muted">As FAQs ativas aparecem na página inicial para todos os visitantes e usuários.</p>
+      </div>
+      <div class="page-header__actions">
+        <button type="button" class="btn btn--outline" id="btnNovaCategoria">
+          <span aria-hidden="true">＋</span> Nova categoria
+        </button>
+        <button type="button" class="btn btn--primary" id="btnNovaFaq">
+          <span aria-hidden="true">＋</span> Nova FAQ
+        </button>
+      </div>
+    </section>
+
+    <section class="stats">
+      <div class="stat">
+        <span class="stat__label">Total</span>
+        <strong class="stat__value" id="statTotal">—</strong>
+      </div>
+      <div class="stat">
+        <span class="stat__label">Ativas</span>
+        <strong class="stat__value" id="statAtivas">—</strong>
+      </div>
+      <div class="stat">
+        <span class="stat__label">Inativas</span>
+        <strong class="stat__value" id="statInativas">—</strong>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card__head">
+        <h2>Lista de FAQs</h2>
+        <input type="search" id="busca" placeholder="Buscar por pergunta, resposta ou categoria" class="search" />
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Pergunta</th>
+              <th>Categoria</th>
+              <th>Status</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyFaqs"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card card--espaco">
+      <div class="card__head">
+        <h2>Categorias</h2>
+        <span class="muted">Desativar uma categoria esconde as FAQs dela da página inicial.</span>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>FAQs</th>
+              <th>Status</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyCategorias"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal de criar/editar categoria -->
+  <div class="modal" id="modalCategoria" hidden>
+    <div class="modal__backdrop" data-fechar></div>
+    <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="modalCategoriaTitulo">
+      <form id="formCategoria" class="form" novalidate>
+        <div class="modal__head">
+          <h3 id="modalCategoriaTitulo">Nova categoria</h3>
+          <button type="button" class="iconbtn" data-fechar aria-label="Fechar">✕</button>
+        </div>
+        <div class="modal__body form">
+          <label class="field">
+            <span>Nome da categoria</span>
+            <input type="text" id="categoriaNome" maxlength="255" required placeholder="Ex.: Reprodução" />
+          </label>
+        </div>
+        <div class="modal__foot">
+          <button type="button" class="btn btn--outline" data-fechar>Cancelar</button>
+          <button type="submit" class="btn btn--primary" id="btnSalvarCategoria">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de criar/editar FAQ -->
+  <div class="modal" id="modalFaq" hidden>
+    <div class="modal__backdrop" data-fechar></div>
+    <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="modalFaqTitulo">
+      <form id="formFaq" class="form" novalidate>
+        <div class="modal__head">
+          <h3 id="modalFaqTitulo">Nova FAQ</h3>
+          <button type="button" class="iconbtn" data-fechar aria-label="Fechar">✕</button>
+        </div>
+        <div class="modal__body form">
+          <label class="field">
+            <span>Categoria</span>
+            <select id="faqCategoria" required></select>
+          </label>
+          <label class="field">
+            <span>Pergunta</span>
+            <input type="text" id="faqPergunta" maxlength="255" required placeholder="Ex.: Como cadastro uma ovelha?" />
+            <small class="char-count"><span id="contaPergunta">0</span>/255</small>
+          </label>
+          <label class="field">
+            <span>Resposta</span>
+            <textarea id="faqResposta" rows="5" maxlength="255" required placeholder="Escreva a resposta que será exibida na página inicial"></textarea>
+            <small class="char-count"><span id="contaResposta">0</span>/255</small>
+          </label>
+        </div>
+        <div class="modal__foot">
+          <button type="button" class="btn btn--outline" data-fechar>Cancelar</button>
+          <button type="submit" class="btn btn--primary" id="btnSalvarFaq">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="assets/admin/scripts/faqs-admin.js?v=faqs-admin-20261215b"></script>
+  <script type="module" src="assets/_common/Navbar.js"></script>
+</body>
+</html>

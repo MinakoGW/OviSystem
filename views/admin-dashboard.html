@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Painel do Administrador — OviSystem</title>
+  <link rel="stylesheet" href="assets/_common/styles/reset.css" />
+  <link rel="stylesheet" href="assets/_common/styles/base.css" />
+  <link rel="stylesheet" href="assets/_common/styles/dashboard.css" />
+  <link rel="stylesheet" href="assets/_common/styles/toast.css" />
+</head>
+<body class="app-body">
+  <header class="topbar topbar--app">
+    <a href="../index.html" class="brand">
+      <span class="brand__mark">🐑</span>
+      <span class="brand__name">OviSystem</span>
+      <span class="brand__tag">Admin</span>
+    </a>
+    <nav class="topbar__nav">
+      <a href="admin-dashboard.html" class="navlink navlink--active">Usuários</a>
+      <a href="admin-faqs.html" class="navlink">FAQs</a>
+      <a href="login.html" class="btn btn--ghost">Sair</a>
+    </nav>
+  </header>
+  <main class="app">
+    <section class="page-header">
+      <div>
+        <h1>Usuários cadastrados</h1>
+        <p class="muted">Visão geral dos criadores que usam o sistema. Desativar uma conta bloqueia o acesso dessa pessoa.</p>
+      </div>
+      <a href="cadastro.html?admin=1&amp;return=admin-dashboard" class="btn btn--primary" id="btnCadastrarAdmin">
+        <span aria-hidden="true">＋</span> Cadastrar administrador
+      </a>
+    </section>
+    <section class="stats">
+      <div class="stat">
+        <span class="stat__label">Usuários</span>
+        <strong class="stat__value" id="statUsers">—</strong>
+      </div>
+      <div class="stat">
+        <span class="stat__label">Ativos</span>
+        <strong class="stat__value" id="statAtivos">—</strong>
+      </div>
+      <div class="stat">
+        <span class="stat__label">Propriedades</span>
+        <strong class="stat__value" id="statFazendas">—</strong>
+      </div>
+      <div class="stat">
+        <span class="stat__label">Ovelhas</span>
+        <strong class="stat__value" id="statOvelhas">—</strong>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card__head">
+        <h2>Lista de usuários</h2>
+        <input type="search" id="busca" placeholder="Buscar por nome, e-mail ou propriedade" class="search" />
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>E-mail</th>
+              <th>Propriedade</th>
+              <th>Lotes</th>
+              <th>Ovelhas</th>
+              <th>Status</th>
+              <th>Cadastro</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyUsers"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="assets/app/scripts/Dashboard.js?v=admin-create-button-20261125"></script>
+  <script type="module" src="assets/_common/Navbar.js"></script>
+</body>
+</html>
