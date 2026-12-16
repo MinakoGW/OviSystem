@@ -301,6 +301,8 @@ O fluxo de comunicação do sistema ocorre da seguinte maneira:
 No entanto, durante o ano quem foi o desenvolvedor principal e responsável pelo Ovisystem fui eu, enquanto minha dupla focava na versão mobile para a disciplina de Programação para Dispositivos Móveis, sendo que recebi autorização para segui desenvolvendo o projeto
 sozinho e para utilizá-lo como projeto final do Programa de Formação Acelerada Bolsa Futuro Digital — Curso de Desenvolvimento Front-end. 
 - A aplicação utiliza um ambiente local de desenvolvimento baseado em Apache, PHP e MySQL.
+- O primeiro administrador é cadastrado pela tela de cadastro normal, mas após isso não será mais possível cadastrar assim sendo um usuário comum, apenas o administrador original ou demais administradores
+podem cadastrar novos admins.
 - Para executar o sistema em outro computador, é necessário realizar as configurações descritas neste documento.
 - As configurações de conexão com o banco e os endereços da API devem corresponder ao ambiente utilizado.
 - A disponibilização em um servidor de produção exige configurações adicionais de segurança e ambiente.
