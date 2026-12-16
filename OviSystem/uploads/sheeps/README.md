@@ -1,1 +1,1 @@
-PASTA PARA IMAGENS DO CARROSEL DAS OVELHAS
+Esta pasta serve para armazenar as imagens vinculadas às ovelhas.
