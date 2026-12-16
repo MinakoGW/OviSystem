@@ -1,4 +1,4 @@
-# 🐑 OviSystem — Sistema de Gerenciamento de Rebanhos Ovinos
+#  OviSystem — Sistema de Gerenciamento de Rebanhos Ovinos
 
 O **OviSystem** é um sistema web desenvolvido como protótipo acadêmico, com o objetivo de facilitar o gerenciamento de rebanhos ovinos, especialmente em propriedades rurais de pequeno e médio porte.
 
@@ -8,7 +8,7 @@ O projeto busca oferecer uma solução acessível e organizada para auxiliar pro
 
 ---
 
-## 🎯 Objetivo do projeto
+##  Objetivo do projeto
 
 Desenvolver uma aplicação web que facilite o controle das informações de uma propriedade rural, reunindo em um único ambiente os dados cadastrais, sanitários e reprodutivos dos animais.
 
@@ -17,11 +17,11 @@ O sistema tem como público-alvo:
 - **Ovinocultores:** criadores de ovinos responsáveis pelo gerenciamento de rebanhos em propriedades rurais.
 - **Administradores:** responsáveis pelo gerenciamento dos usuários e pela administração da plataforma.
 
-## 🚀 Funcionalidades
+##  Funcionalidades
 
 O OviSystem contempla os seguintes recursos:
 
-### 👤 Gerenciamento de usuários
+###  Gerenciamento de usuários
 - Cadastro de novas contas.
 - Autenticação por e-mail e senha.
 - Edição de informações pessoais e dados da propriedade.
@@ -31,7 +31,7 @@ O OviSystem contempla os seguintes recursos:
 - Ativação e desativação de contas.
 - Cadastro de novos administradores.
 
-### 🐑 Gerenciamento de rebanhos
+###  Gerenciamento de rebanhos
 - Cadastro, edição, consulta e exclusão de lotes.
 - Cadastro e gerenciamento individual dos ovinos.
 - Registro de identificação, sexo, raça, pelagem e outras características.
@@ -39,7 +39,7 @@ O OviSystem contempla os seguintes recursos:
 - Associação de fotografias aos animais.
 - Visualização de imagens em galeria.
 
-### 🩺 Histórico veterinário
+###  Histórico veterinário
 - Registro e consulta de vacinas.
 - Controle de vermifugações.
 - Registro de doenças.
@@ -47,12 +47,12 @@ O OviSystem contempla os seguintes recursos:
 - Registro de tratamentos veterinários.
 - Edição e exclusão dos registros existentes.
 
-### 🌱 Informações reprodutivas
+###  Informações reprodutivas
 - Registro de informações relacionadas à prenhez.
 - Identificação dos progenitores.
 - Acompanhamento genealógico simplificado dos animais.
 
-### ❓ Perguntas frequentes (FAQ)
+###  Perguntas frequentes (FAQ)
 - Cadastro de perguntas e respostas.
 - Edição e desativação de perguntas.
 - Criação e gerenciamento de categorias.
@@ -60,7 +60,7 @@ O OviSystem contempla os seguintes recursos:
 
 ---
 
-## 🛠️ Tecnologias utilizadas
+##  Tecnologias utilizadas
 
 | Tecnologia | Aplicação |
 |---|---|
@@ -76,7 +76,7 @@ O OviSystem contempla os seguintes recursos:
 
 ---
 
-## 🏗️ Arquitetura do projeto
+##  Arquitetura do projeto
 
 O back-end utiliza uma organização baseada no padrão **MVC (Model-View-Controller)**, separando as responsabilidades da aplicação.
 
@@ -86,7 +86,7 @@ O back-end utiliza uma organização baseada no padrão **MVC (Model-View-Contro
 
 O front-end utiliza JavaScript para consumir a API desenvolvida em PHP, que retorna informações em formato JSON.
 
-### 📁 Estrutura de pastas
+###  Estrutura de pastas
 
 ```text
 OviSystem/
@@ -130,7 +130,7 @@ OviSystem/
 
 ---
 
-## 💻 Como instalar e executar o projeto
+##  Como instalar e executar o projeto
 
 Para executar o OviSystem localmente, é necessário configurar um servidor Apache com PHP e MySQL.
 
@@ -295,7 +295,7 @@ O fluxo de comunicação do sistema ocorre da seguinte maneira:
 
 ---
 
-## 📌 Observações
+##  Observações
 
 - O OviSystem é um protótipo acadêmico que foi inicialmente desenvolvido no contexto da matéria de Programação Web II, como projeto principal do ano, sendo assim houve pequenas contribuições da minha dupla, Enrico Garcia Alvares.
 No entanto, durante o ano quem foi o desenvolvedor principal e responsável pelo Ovisystem fui eu, enquanto minha dupla focava na versão mobile para a disciplina de Programação para Dispositivos Móveis, sendo que recebi autorização para segui desenvolvendo o projeto
@@ -307,7 +307,7 @@ sozinho e para utilizá-lo como projeto final do Programa de Formação Acelerad
 
 ---
 
-## 🔗 Repositório
+##  Repositório
 
 **GitHub:** https://github.com/MinakoGW/OviSystem
 
