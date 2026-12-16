@@ -276,3 +276,4 @@ SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
 
 insert into users_type (id, name, active) values (2, "ovinocultor", 1);  
 /* insert into users (id, type_id, name, email, password, farm, photo, active) values (1, 1, "Administrador", "admin@gmail.com", "12345678", null, "", 1); 
+/* caso haja algum problema no cadastro do primeiro administrador, basta usar essa linha de código
